@@ -1,0 +1,395 @@
+import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Bot,
+  ExternalLink,
+  History,
+  MessageSquarePlus,
+  Send,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { formatVerifiedDate, isSafeHttpUrl } from '@/lib/utils';
+import {
+  askSchemeAssistant,
+  createChatSession,
+  fetchChatSessions,
+  fetchSessionMessages,
+} from '@/services/assistantService';
+import { fetchSchemes } from '@/services/schemeService';
+import type { ChatMessage, ChatSession, Scheme } from '@/types/scheme';
+
+const SUGGESTED_QUESTIONS = {
+  en: [
+    'Am I eligible for Gruha Lakshmi in Karnataka?',
+    'What documents are required for PM-KISAN?',
+    'How does Vidyasiri scholarship work for post-matric students?',
+    'Tell me about Ayushman Bharat PM-JAY hospitalization coverage.',
+    'What are the rules for Yuva Nidhi?',
+  ],
+  kn: [
+    'ಕರ್ನಾಟಕದಲ್ಲಿ ಗೃಹ ಲಕ್ಷ್ಮಿ ಯೋಜನೆಗೆ ಅರ್ಹತೆ ಏನು?',
+    'ಪಿಎಂ-ಕಿಸಾನ್ ಯೋಜನೆಗೆ ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?',
+    'ವಿದ್ಯಾಸಿರಿ ವಿದ್ಯಾರ್ಥಿವೇತನದ ಪ್ರಯೋಜನಗಳೇನು?',
+    'ಆಯುಷ್ಮಾನ್ ಭಾರತ್ ಆರೋಗ್ಯ ಕರ್ನಾಟಕ ಚಿಕಿತ್ಸೆ ಬಗ್ಗೆ ತಿಳಿಸಿ.',
+  ],
+};
+
+function renderInlineFormatting(text: string) {
+  // Parse **bold** and [label](url) safely into React elements
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={idx} className="font-semibold text-primary">{part.slice(2, -2)}</strong>;
+    }
+    const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
+    if (linkMatch && isSafeHttpUrl(linkMatch[2])) {
+      return (
+        <a
+          key={idx}
+          href={linkMatch[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-teal underline hover:text-primary"
+        >
+          {linkMatch[1]}
+        </a>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function FormattedAssistantMessage({ content }: { content: string }) {
+  const lines = content.split('\n');
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={idx} className="h-1" />;
+        if (trimmed.startsWith('### ')) {
+          return (
+            <h4 key={idx} className="pt-1.5 text-sm font-bold text-primary">
+              {renderInlineFormatting(trimmed.slice(4))}
+            </h4>
+          );
+        }
+        if (trimmed.startsWith('• ') || trimmed.startsWith('- ')) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal" />
+              <span>{renderInlineFormatting(trimmed.slice(2))}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineFormatting(trimmed)}</p>;
+      })}
+    </div>
+  );
+}
+
+export function AssistantPage() {
+  const { language, t } = useLanguage();
+  const { user, profile } = useAuth();
+
+  const [schemes, setSchemes] = useState<Scheme[]>([]);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | undefined>(undefined);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    fetchSchemes(false).then(setSchemes).catch(() => setSchemes([]));
+    if (user?.id && user.id !== 'local-guest') {
+      fetchChatSessions(user.id).then(setSessions).catch(() => setSessions([]));
+    }
+  }, [user?.id]);
+
+  const handleLoadSession = async (sessionId: string) => {
+    setActiveSessionId(sessionId);
+    const msgs = await fetchSessionMessages(sessionId);
+    setMessages(msgs);
+  };
+
+  const handleNewChat = () => {
+    setActiveSessionId(undefined);
+    setMessages([]);
+  };
+
+  const sendQuestion = async (questionText: string) => {
+    const trimmed = questionText.trim();
+    if (!trimmed || sending) return;
+
+    const userMsg: ChatMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+      language,
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setInput('');
+    setSending(true);
+
+    try {
+      let currentSessionId = activeSessionId;
+      if (!currentSessionId && user?.id && user.id !== 'local-guest') {
+        const createdId = await createChatSession(trimmed, language, user.id);
+        if (createdId) {
+          currentSessionId = createdId;
+          setActiveSessionId(createdId);
+          fetchChatSessions(user.id).then(setSessions);
+        }
+      }
+
+      const reply = await askSchemeAssistant({
+        query: trimmed,
+        language,
+        sessionId: currentSessionId,
+        profile,
+        availableSchemes: schemes,
+      });
+
+      const assistantMsg: ChatMessage = {
+        id: `asst-${Date.now()}`,
+        role: 'assistant',
+        content: reply.answer,
+        language: reply.language,
+        citations: reply.citations,
+        followUpQuestions: reply.followUpQuestions,
+        unverifiedNotice: reply.unverifiedNotice,
+        createdAt: new Date().toISOString(),
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="container py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-primary">{t('assistantTitle')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t('assistantSubtitle')}</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={handleNewChat}>
+          <MessageSquarePlus className="h-4 w-4" />
+          <span>{t('assistantNewChat')}</span>
+        </Button>
+      </div>
+
+      <div className="rounded-xl border border-teal/30 bg-teal-soft/40 p-3.5 text-xs text-foreground flex items-start gap-2.5">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
+        <span>{t('assistantDisclaimer')}</span>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-4">
+        {/* Sidebar: History & Suggested Questions */}
+        <div className="space-y-4 lg:col-span-1">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">
+                {language === 'kn' ? 'ಸೂಚಿತ ಪ್ರಶ್ನೆಗಳು' : 'Suggested Questions'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {SUGGESTED_QUESTIONS[language].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => sendQuestion(q)}
+                  className="w-full rounded-lg border border-border bg-secondary/30 p-2.5 text-left text-xs font-medium text-foreground transition-colors hover:border-teal/50 hover:bg-teal-soft/30"
+                >
+                  {q}
+                </button>
+              ))}
+            </CardContent>
+          </Card>
+
+          {user && user.id !== 'local-guest' && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-1.5 text-sm">
+                  <History className="h-4 w-4 text-primary" />
+                  <span>{language === 'kn' ? 'ಸಂಭಾಷಣೆ ಇತಿಹಾಸ' : 'Conversation History'}</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1.5">
+                {sessions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No saved chats yet.</p>
+                ) : (
+                  sessions.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => handleLoadSession(s.id)}
+                      className={`w-full truncate rounded-md px-2.5 py-2 text-left text-xs ${
+                        activeSessionId === s.id
+                          ? 'bg-primary/10 font-semibold text-primary'
+                          : 'text-muted-foreground hover:bg-secondary'
+                      }`}
+                    >
+                      {s.title}
+                    </button>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        {/* Main Chat Panel */}
+        <Card className="flex min-h-[540px] flex-col justify-between lg:col-span-3">
+          <div className="flex-1 space-y-4 overflow-y-auto p-5">
+            {messages.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center py-12 text-center space-y-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-soft text-teal">
+                  <Bot className="h-6 w-6" />
+                </div>
+                <h2 className="text-base font-bold text-primary">
+                  {language === 'kn'
+                    ? 'ನಮಸ್ಕಾರ! ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಬಗ್ಗೆ ಕೇಳಿ'
+                    : 'Ask SchemeSathi about Central & Karnataka Schemes'}
+                </h2>
+                <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
+                  {language === 'kn'
+                    ? 'ಅರ್ಹತೆ, ಅಗತ್ಯ ದಾಖಲೆಗಳು ಮತ್ತು ಅರ್ಜಿ ಹಂತಗಳ ಬಗ್ಗೆ ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಪ್ರಶ್ನೆ ಕೇಳಿ.'
+                    : 'Ask in English or Kannada (ಕನ್ನಡ). Responses cite verified official sources and highlight when information requires official verification.'}
+                </p>
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  {msg.role === 'assistant' && (
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                      <Bot className="h-4 w-4" />
+                    </div>
+                  )}
+
+                  <div
+                    className={`max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'border border-border bg-secondary/35 text-foreground'
+                    }`}
+                  >
+                    {msg.role === 'assistant' ? (
+                      <FormattedAssistantMessage content={msg.content} />
+                    ) : (
+                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                    )}
+
+                    {msg.unverifiedNotice && (
+                      <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-saffron-soft p-2.5 text-xs text-amber-900">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>{msg.unverifiedNotice}</span>
+                      </div>
+                    )}
+
+                    {msg.citations && msg.citations.length > 0 && (
+                      <div className="mt-3 border-t border-border/70 pt-2.5 space-y-1.5">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-primary">
+                          {language === 'kn' ? 'ಅಧಿಕೃತ ಮೂಲ ಉಲ್ಲೇಖಗಳು' : 'Official Sources'}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {msg.citations.map((cit) => (
+                            <div key={cit.schemeSlug} className="flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs">
+                              <Link to={`/schemes/${cit.schemeSlug}`} className="font-semibold text-primary hover:underline">
+                                {cit.schemeTitle}
+                              </Link>
+                              {isSafeHttpUrl(cit.url) && (
+                                <a
+                                  href={cit.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-teal hover:underline"
+                                  aria-label={`Official portal for ${cit.schemeTitle}`}
+                                >
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                              <Badge variant="outline" className="text-[10px]">
+                                {formatVerifiedDate(cit.lastVerifiedAt, language)}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {msg.followUpQuestions && msg.followUpQuestions.length > 0 && (
+                      <div className="mt-3 space-y-1.5">
+                        <p className="text-[11px] font-semibold text-muted-foreground">
+                          {language === 'kn' ? 'ಹೆಚ್ಚಿನ ನಿಖರತೆಗಾಗಿ ಉತ್ತರಿಸಿ:' : 'Helpful follow-up questions:'}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {msg.followUpQuestions.map((fq) => (
+                            <button
+                              key={fq}
+                              type="button"
+                              onClick={() => setInput(fq)}
+                              className="rounded-full border border-teal/30 bg-card px-2.5 py-1 text-xs text-teal hover:bg-teal-soft/40"
+                            >
+                              {fq}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {msg.role === 'user' && (
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal text-white">
+                      <User className="h-4 w-4" />
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+            {sending && (
+              <div className="text-xs font-medium text-muted-foreground">
+                {language === 'kn' ? 'ಪರಿಶೀಲಿಸಿದ ದಾಖಲೆಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...' : 'Retrieving verified scheme evidence...'}
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendQuestion(input);
+            }}
+            className="flex gap-2 border-t border-border p-4"
+          >
+            <Input
+              id="assistant-query-input"
+              name="assistantQuery"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={t('assistantPlaceholder')}
+              aria-label={t('assistantPlaceholder')}
+              maxLength={1000}
+            />
+            <Button type="submit" disabled={sending || !input.trim()}>
+              <Send className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('assistantSend')}</span>
+            </Button>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}
