@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -6,19 +6,40 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/lib/supabase';
 
 export function AuthPage() {
   const { language } = useLanguage();
   const { signIn, signUp, sendPasswordReset, isPreviewMode, enterPreviewSession } = useAuth();
   const navigate = useNavigate();
 
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [mode, setMode] = useState<'login' | 'signup' | 'reset' | 'update_password'>(() =>
+    typeof window !== 'undefined' && window.location.hash.includes('type=recovery')
+      ? 'update_password'
+      : 'login'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setMode('update_password');
+        setError(null);
+        setNotice(
+          language === 'kn'
+            ? 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಖಾತೆಗೆ ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.'
+            : 'Please enter a new password for your account.'
+        );
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [language]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +67,25 @@ export function AuthPage() {
           );
         } else {
           navigate('/dashboard');
+        }
+      } else if (mode === 'update_password') {
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters.');
+          return;
+        }
+        if (!supabase) {
+          setError('Supabase is not configured.');
+          return;
+        }
+        const { error: updateErr } = await supabase.auth.updateUser({ password });
+        if (updateErr) setError(updateErr.message);
+        else {
+          setNotice(
+            language === 'kn'
+              ? 'ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಲಾಗಿದೆ! ಈಗ ನೀವು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹೋಗಬಹುದು.'
+              : 'Password updated successfully! Redirecting to dashboard...'
+          );
+          setTimeout(() => navigate('/dashboard'), 1000);
         }
       } else {
         const res = await sendPasswordReset(email.trim());
@@ -82,9 +122,13 @@ export function AuthPage() {
                 ? language === 'kn'
                   ? 'ಹೊಸ ಖಾತೆ ರಚಿಸಿ'
                   : 'Create Citizen Account'
-                : language === 'kn'
-                  ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ'
-                  : 'Reset Password'}
+                : mode === 'update_password'
+                  ? language === 'kn'
+                    ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ'
+                    : 'Set New Password'
+                  : language === 'kn'
+                    ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ'
+                    : 'Reset Password'}
           </CardTitle>
           <CardDescription>
             {language === 'kn'
@@ -124,19 +168,22 @@ export function AuthPage() {
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="text-sm font-medium">
-                {language === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
-              </label>
-              <Input
-                id="auth-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="citizen@example.com"
-              />
-            </div>
+            {mode !== 'update_password' && (
+              <div className="space-y-1.5">
+                <label htmlFor="auth-email" className="text-sm font-medium">
+                  {language === 'kn' ? 'ಇಮೇಲ್ ವಿಳಾಸ' : 'Email Address'}
+                </label>
+                <Input
+                  id="auth-email"
+                  name="email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="citizen@example.com"
+                />
+              </div>
+            )}
 
             {mode !== 'reset' && (
               <div className="space-y-1.5">
@@ -168,9 +215,13 @@ export function AuthPage() {
                     ? language === 'kn'
                       ? 'ಖಾತೆ ರಚಿಸಿ'
                       : 'Sign Up'
-                    : language === 'kn'
-                      ? 'ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಿ'
-                      : 'Send Reset Link'}
+                    : mode === 'update_password'
+                      ? language === 'kn'
+                        ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಉಳಿಸಿ'
+                        : 'Update Password'
+                      : language === 'kn'
+                        ? 'ರೀಸೆಟ್ ಲಿಂಕ್ ಕಳುಹಿಸಿ'
+                        : 'Send Reset Link'}
             </Button>
           </form>
 
