@@ -121,11 +121,12 @@ function sanitizeContextForAI(profile: Partial<UserProfile> | null | undefined) 
 
 const STOP_WORDS = new Set([
   'tell', 'me', 'about', 'what', 'are', 'the', 'for', 'is', 'in', 'of', 'to', 'and',
-  'how', 'can', 'do', 'my', 'am', 'with', 'on', 'or', 'be', 'scheme', 'schemes',
+  'how', 'can', 'do', 'my', 'am', 'with', 'on', 'or', 'be', 'by', 'scheme', 'schemes',
   'yojana', 'rules', 'eligible', 'eligibility', 'explain', 'please', 'give', 'details',
-  'documents', 'document', 'required', 'apply', 'steps', 'benefit', 'benefits', 'i', 'a',
-  'which', 'should', 'need', 'this', 'that', 'it', 'they', 'from', 'have', 'get',
-  'ಬಗ್ಗೆ', 'ತಿಳಿಸಿ', 'ಯೋಜನೆ', 'ಯಾವ', 'ಏನು', 'ಹೇಗೆ', 'ನನಗೆ', 'ನಾನು',
+  'documents', 'document', 'required', 'apply', 'step', 'steps', 'procedure', 'process',
+  'benefit', 'benefits', 'i', 'a', 'which', 'should', 'need', 'this', 'that', 'it',
+  'they', 'from', 'have', 'get',
+  'ಬಗ್ಗೆ', 'ತಿಳಿಸಿ', 'ಯೋಜನೆ', 'ಯಾವ', 'ಏನು', 'ಹೇಗೆ', 'ನನಗೆ', 'ನಾನು', 'ದಾಖಲೆಗಳು', 'ದಾಖಲೆ',
 ]);
 
 function buildContextActions(
@@ -206,7 +207,7 @@ export function buildGroundedLocalRagResponse(
     .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
     .split(/\s+/)
     .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
-  const tokens = rawTokens.length > 0 ? rawTokens : query.toLowerCase().split(/\s+/).filter((t) => t.length >= 3);
+  const tokens = rawTokens;
 
   const published = schemes.filter((s) => s.publication_status === 'published');
   const verifiedSchemes = published.filter((s) => s.verification_status === 'verified');

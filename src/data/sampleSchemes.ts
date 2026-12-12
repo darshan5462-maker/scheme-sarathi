@@ -1,6 +1,7 @@
+import { ADDITIONAL_SCHEMES } from '@/data/additionalSchemes';
 import type { Scheme, SchemeNotification } from '@/types/scheme';
 
-export const SAMPLE_SCHEMES: Scheme[] = [
+const CORE_SCHEMES: Scheme[] = [
   {
     id: '11111111-1111-4111-8111-111111111101',
     slug: 'pm-kisan',
@@ -1060,6 +1061,8 @@ export const SAMPLE_SCHEMES: Scheme[] = [
     ],
   },
 ];
+
+export const SAMPLE_SCHEMES: Scheme[] = [...CORE_SCHEMES, ...ADDITIONAL_SCHEMES];
 
 export const SAMPLE_NOTIFICATIONS: SchemeNotification[] = [
   {

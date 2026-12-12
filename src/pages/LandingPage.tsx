@@ -78,7 +78,10 @@ export function LandingPage() {
 
   useEffect(() => {
     fetchSchemes(false)
-      .then((list) => setFeaturedSchemes(list.slice(0, 3)))
+      .then((list) => {
+        const verifiedFirst = [...list.filter((s) => s.verification_status === 'verified'), ...list.filter((s) => s.verification_status !== 'verified')];
+        setFeaturedSchemes(verifiedFirst.slice(0, 6));
+      })
       .catch(() => setFeaturedSchemes([]));
     fetchSavedSchemeIds(user?.id).then(setSavedIds).catch(() => setSavedIds([]));
   }, [user?.id]);

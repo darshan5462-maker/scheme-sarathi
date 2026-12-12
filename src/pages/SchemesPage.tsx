@@ -71,7 +71,17 @@ export function SchemesPage() {
         if (categoryFilter !== 'all' && s.category !== categoryFilter) return false;
         if (beneficiaryFilter !== 'all') {
           const text = `${s.intended_beneficiaries} ${s.translations.en.eligibility_summary} ${s.category}`.toLowerCase();
-          if (!text.includes(beneficiaryFilter.toLowerCase())) return false;
+          const synonyms: Record<string, string[]> = {
+            farmer: ['farmer', 'farming', 'agriculture'],
+            women: ['women', 'woman', 'girl', 'mother', 'pregnant'],
+            student: ['student', 'scholarship', 'education'],
+            graduate: ['graduate', 'youth', 'employment', 'skill'],
+            artisan: ['artisan', 'vendor', 'craftspeople', 'enterprise'],
+            senior: ['senior', '65+', 'pension'],
+            bpl: ['bpl', 'ews', 'antyodaya', 'secc'],
+          };
+          const terms = synonyms[beneficiaryFilter] || [beneficiaryFilter.toLowerCase()];
+          if (!terms.some((term) => text.includes(term))) return false;
         }
         if (q) {
           const tr = s.translations[language];
@@ -374,9 +384,11 @@ export function SchemesPage() {
             >
               <option value="all">All Citizens</option>
               <option value="farmer">Farmers</option>
-              <option value="women">Women</option>
+              <option value="women">Women & Mothers</option>
               <option value="student">Students</option>
-              <option value="graduate">Unemployed Graduates</option>
+              <option value="graduate">Youth & Job Seekers</option>
+              <option value="artisan">Artisans & Street Vendors</option>
+              <option value="senior">Senior Citizens (65+)</option>
               <option value="bpl">BPL / EWS Households</option>
             </select>
           </div>
