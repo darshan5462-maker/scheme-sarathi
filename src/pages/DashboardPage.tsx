@@ -11,8 +11,10 @@ import {
   Info,
   Landmark,
   LayoutDashboard,
+  Mail,
   Printer,
   Save,
+  Send,
   Sparkles,
   UserCog,
 } from 'lucide-react';
@@ -31,6 +33,16 @@ import { KARNATAKA_DISTRICTS, OFFICIAL_GOVT_PORTALS } from '@/lib/documentAuthor
 import { evaluateSchemeEligibility } from '@/lib/eligibilityEngine';
 import { calculateProfileCompletion, formatVerifiedDate } from '@/lib/utils';
 import {
+  buildEmailDigestPreview,
+  dispatchCitizenEmailAlert,
+  fetchNotificationPreferences,
+  fetchUserInboxNotifications,
+  generateSmartCitizenAlerts,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+  saveNotificationPreferences,
+} from '@/services/notificationService';
+import {
   fetchApplicationTracking,
   fetchDocumentChecklist,
   fetchNotifications,
@@ -44,11 +56,14 @@ import type {
   AgeRange,
   ApplicationProgressStatus,
   ApplicationTrackingItem,
+  DigestFrequency,
   GenderOption,
   IncomeRange,
+  NotificationPreferences,
   Scheme,
   SchemeNotification,
   SocialCategory,
+  UserNotification,
   UserProfile,
 } from '@/types/scheme';
 
@@ -66,12 +81,24 @@ export function DashboardPage() {
   const { user, profile, saveProfile } = useAuth();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'profile' | 'checklists' | 'tracker'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'profile' | 'checklists' | 'tracker' | 'alerts'>('overview');
   const [schemes, setSchemes] = useState<Scheme[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [tracking, setTracking] = useState<ApplicationTrackingItem[]>([]);
   const [notifications, setNotifications] = useState<SchemeNotification[]>([]);
+  const [userInbox, setUserInbox] = useState<UserNotification[]>([]);
+  const [alertPrefs, setAlertPrefs] = useState<NotificationPreferences>({
+    user_id: user?.id || 'local-guest',
+    email_alerts_enabled: true,
+    notify_new_matching_schemes: true,
+    notify_application_progress: true,
+    notify_verification_updates: true,
+    digest_frequency: 'weekly',
+  });
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const [sendingDigest, setSendingDigest] = useState(false);
+  const [alertFeedback, setAlertFeedback] = useState<string | null>(null);
   const [checklistByScheme, setChecklistByScheme] = useState<Record<string, Record<string, boolean>>>({});
   const [loading, setLoading] = useState(true);
   const [printScheme, setPrintScheme] = useState<Scheme | null>(null);
@@ -90,12 +117,14 @@ export function DashboardPage() {
     async function load() {
       setLoading(true);
       try {
-        const [allSchemes, saved, recent, trackList, notifList] = await Promise.all([
+        const [allSchemes, saved, recent, trackList, notifList, prefs, inbox] = await Promise.all([
           fetchSchemes(false),
           fetchSavedSchemeIds(user?.id),
           fetchRecentlyViewedIds(user?.id),
           fetchApplicationTracking(user?.id),
           fetchNotifications(),
+          fetchNotificationPreferences(user?.id),
+          fetchUserInboxNotifications(user?.id),
         ]);
         if (!active) return;
         setSchemes(allSchemes);
@@ -103,6 +132,8 @@ export function DashboardPage() {
         setRecentIds(recent);
         setTracking(trackList);
         setNotifications(notifList);
+        setAlertPrefs(prefs);
+        setUserInbox(inbox);
 
         const targetSchemeIds = Array.from(new Set([...saved, ...trackList.map((tr) => tr.scheme_id)])).slice(0, 6);
         const map: Record<string, Record<string, boolean>> = {};
@@ -161,6 +192,87 @@ export function DashboardPage() {
     const existing = tracking.find((item) => item.scheme_id === schemeId);
     const updated = await upsertApplicationTracking(schemeId, newStatus, existing?.notes || '', user?.id);
     setTracking(updated);
+    if (alertPrefs.notify_application_progress) {
+      const targetScheme = schemes.find((s) => s.id === schemeId) || null;
+      await dispatchCitizenEmailAlert({
+        mode: 'progress_milestone',
+        language,
+        userId: user?.id,
+        scheme: targetScheme,
+        progressStatus: newStatus,
+      });
+      const refreshedInbox = await fetchUserInboxNotifications(user?.id);
+      setUserInbox(refreshedInbox);
+    }
+  };
+
+  const smartAlerts = useMemo(
+    () =>
+      generateSmartCitizenAlerts({
+        schemes,
+        profile,
+        tracking,
+        checklistByScheme,
+      }),
+    [schemes, profile, tracking, checklistByScheme]
+  );
+
+  const combinedInbox = useMemo(() => [...userInbox, ...smartAlerts], [userInbox, smartAlerts]);
+  const unreadInboxCount = useMemo(() => combinedInbox.filter((n) => !n.is_read).length, [combinedInbox]);
+
+  const emailDigestPreview = useMemo(
+    () =>
+      buildEmailDigestPreview({
+        language,
+        email: user?.email || 'citizen@example.com',
+        schemes,
+        profile,
+        tracking,
+      }),
+    [language, user?.email, schemes, profile, tracking]
+  );
+
+  const handleSaveAlertPreferences = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingPrefs(true);
+    setAlertFeedback(null);
+    try {
+      const saved = await saveNotificationPreferences({
+        ...alertPrefs,
+        user_id: user?.id || 'local-guest',
+      });
+      setAlertPrefs(saved);
+      setAlertFeedback(
+        language === 'kn' ? 'ಇಮೇಲ್ ಮತ್ತು ಎಚ್ಚರಿಕೆ ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.' : 'Email & notification preferences saved.'
+      );
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  const handleSendEmailDigestNow = async () => {
+    setSendingDigest(true);
+    setAlertFeedback(null);
+    try {
+      const res = await dispatchCitizenEmailAlert({
+        mode: 'citizen_digest',
+        language,
+        userId: user?.id,
+        matchedCount: emailDigestPreview.matchedSchemes.length,
+        trackedCount: emailDigestPreview.trackedItems.length,
+      });
+      const refreshed = await fetchUserInboxNotifications(user?.id);
+      setUserInbox(refreshed);
+      setAlertFeedback(
+        res.emailDispatched
+          ? language === 'kn'
+            ? `ನಿಮ್ಮ ಇಮೇಲ್ (${user?.email}) ಗೆ ಪ್ರಗತಿ ಮತ್ತು ಯೋಜನೆಗಳ ಸಾರಾಂಶ ಕಳುಹಿಸಲಾಗಿದೆ.`
+            : `Email summary sent to ${user?.email} and logged in your inbox.`
+          : res.reason || 'Saved to your Notification Inbox.'
+      );
+    } finally {
+      setSendingDigest(false);
+    }
   };
 
   const handleSaveProfileSettings = async (e: React.FormEvent) => {
@@ -257,6 +369,14 @@ export function DashboardPage() {
           { id: 'profile' as const, label: language === 'kn' ? 'ಪ್ರೊಫೈಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Profile Settings', icon: UserCog },
           { id: 'checklists' as const, label: language === 'kn' ? 'ದಾಖಲೆ ಸಿದ್ಧತೆ & ಸ್ಲಿಪ್' : 'Documents & Print Slip', icon: CheckSquare },
           { id: 'tracker' as const, label: language === 'kn' ? 'ಅರ್ಜಿ ಟ್ರ್ಯಾಕರ್' : 'Application Tracker', icon: ClipboardList },
+          {
+            id: 'alerts' as const,
+            label:
+              language === 'kn'
+                ? `ಇಮೇಲ್ & ಎಚ್ಚರಿಕೆಗಳು (${unreadInboxCount})`
+                : `Alerts & Email (${unreadInboxCount})`,
+            icon: Mail,
+          },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -839,6 +959,262 @@ export function DashboardPage() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* TAB 5: ALERTS & EMAIL SETTINGS */}
+      {activeTab === 'alerts' && (
+        <div className="space-y-6">
+          {alertFeedback && (
+            <div role="status" className="flex items-center gap-2 rounded-lg border border-teal/30 bg-teal-soft/45 p-3 text-sm text-foreground">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-teal" />
+              <span>{alertFeedback}</span>
+            </div>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Email Alert Preferences */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Mail className="h-4 w-4 text-teal" />
+                  <span>
+                    {language === 'kn' ? 'ಇಮೇಲ್ ಎಚ್ಚರಿಕೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Email Notification Preferences'}
+                  </span>
+                </CardTitle>
+                <CardDescription>
+                  {user?.email
+                    ? language === 'kn'
+                      ? `ಸಕ್ರಿಯ ಇಮೇಲ್: ${user.email}`
+                      : `Alerts configured for: ${user.email}`
+                    : language === 'kn'
+                      ? 'ಇಮೇಲ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಪಡೆಯಲು ಲಾಗಿನ್ ಆಗಿ.'
+                      : 'Sign in with your email address to receive server-side email alerts.'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSaveAlertPreferences} className="space-y-4">
+                  <div className="space-y-3 rounded-xl border border-border bg-secondary/25 p-4 text-sm">
+                    {[
+                      {
+                        key: 'email_alerts_enabled' as const,
+                        label: language === 'kn' ? 'ಇಮೇಲ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ' : 'Enable Email Alerts',
+                      },
+                      {
+                        key: 'notify_new_matching_schemes' as const,
+                        label:
+                          language === 'kn'
+                            ? 'ನನ್ನ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಹೊಸ ಯೋಜನೆಗಳು ಬಂದಾಗ ತಿಳಿಸಿ'
+                            : 'Notify when new schemes open matching my profile',
+                      },
+                      {
+                        key: 'notify_application_progress' as const,
+                        label:
+                          language === 'kn'
+                            ? 'ಅರ್ಜಿ ಪ್ರಗತಿ ಮತ್ತು ದಾಖಲೆ ಸಿದ್ಧತೆ ಮೈಲಿಗಲ್ಲುಗಳನ್ನು ತಿಳಿಸಿ'
+                            : 'Send application progress & document readiness reminders',
+                      },
+                      {
+                        key: 'notify_verification_updates' as const,
+                        label:
+                          language === 'kn'
+                            ? 'ಉಳಿಸಿದ ಯೋಜನೆಗಳ ನಿಯಮ ಪರಿಶೀಲನೆ ನವೀಕರಣಗಳನ್ನು ತಿಳಿಸಿ'
+                            : 'Notify on verification updates for saved schemes',
+                      },
+                    ].map((opt) => (
+                      <label key={opt.key} className="flex cursor-pointer items-center gap-3 font-medium">
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded border-input text-teal"
+                          checked={Boolean(alertPrefs[opt.key])}
+                          onChange={(e) => setAlertPrefs({ ...alertPrefs, [opt.key]: e.target.checked })}
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label htmlFor="digest-freq" className="text-sm font-medium">
+                      {language === 'kn' ? 'ಇಮೇಲ್ ಆವರ್ತನ' : 'Alert Frequency'}
+                    </label>
+                    <select
+                      id="digest-freq"
+                      value={alertPrefs.digest_frequency}
+                      onChange={(e) =>
+                        setAlertPrefs({ ...alertPrefs, digest_frequency: e.target.value as DigestFrequency })
+                      }
+                      className="flex h-10 w-full rounded-lg border border-input bg-card px-3 text-sm"
+                    >
+                      <option value="instant">Instant (As updates occur)</option>
+                      <option value="daily">Daily Summary Digest</option>
+                      <option value="weekly">Weekly Summary Digest</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={savingPrefs}>
+                      <Save className="h-4 w-4" />
+                      <span>{savingPrefs ? 'Saving...' : language === 'kn' ? 'ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಿ' : 'Save Preferences'}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="teal"
+                      disabled={sendingDigest}
+                      onClick={() => void handleSendEmailDigestNow()}
+                    >
+                      <Send className="h-4 w-4" />
+                      <span>
+                        {sendingDigest
+                          ? 'Sending...'
+                          : language === 'kn'
+                            ? 'ಈಗಲೇ ಸಾರಾಂಶ ಇಮೇಲ್ ಕಳುಹಿಸಿ'
+                            : 'Send Progress & Match Email Now'}
+                      </span>
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Live Email Digest Preview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  {language === 'kn' ? 'ಇಮೇಲ್ ಸಾರಾಂಶ ಪೂರ್ವವೀಕ್ಷಣೆ' : 'Email Summary Preview'}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  <strong>Subject:</strong> {emailDigestPreview.subject}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 text-xs">
+                <div className="rounded-lg border border-border bg-secondary/25 p-3.5 space-y-2">
+                  <p className="font-bold text-primary">
+                    {language === 'kn' ? 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಯೋಜನೆಗಳು' : 'Matched Verified Schemes'} (
+                    {emailDigestPreview.matchedSchemes.length})
+                  </p>
+                  {emailDigestPreview.matchedSchemes.length === 0 ? (
+                    <p className="text-muted-foreground">
+                      Complete Profile Settings to receive tailored scheme matches.
+                    </p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {emailDigestPreview.matchedSchemes.map((s) => (
+                        <li key={s.id} className="flex items-center justify-between gap-2">
+                          <Link to={`/schemes/${s.slug}`} className="font-medium text-primary hover:underline">
+                            • {s.translations[language].title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-border bg-secondary/25 p-3.5 space-y-2">
+                  <p className="font-bold text-primary">
+                    {language === 'kn' ? 'ಅರ್ಜಿ ಪ್ರಗತಿ ಸಾರಾಂಶ' : 'Tracked Application Progress'} (
+                    {emailDigestPreview.trackedItems.length})
+                  </p>
+                  {emailDigestPreview.trackedItems.length === 0 ? (
+                    <p className="text-muted-foreground">No tracked applications yet.</p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {emailDigestPreview.trackedItems.map(({ scheme, statusLabel }) => (
+                        <li key={scheme.id} className="flex items-center justify-between gap-2">
+                          <span className="truncate">{scheme.translations[language].title}</span>
+                          <Badge variant="outline">{statusLabel}</Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Personal Notification Inbox */}
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Bell className="h-4 w-4 text-teal" />
+                  <span>
+                    {language === 'kn' ? 'ವೈಯಕ್ತಿಕ ಅಧಿಸೂಚನೆ ಇನ್‌ಬಾಕ್ಸ್' : 'Personal Notification Inbox'}
+                  </span>
+                </CardTitle>
+                <CardDescription>
+                  {language === 'kn'
+                    ? 'ಹೊಸ ಯೋಜನೆ ಹೊಂದಾಣಿಕೆಗಳು, ದಾಖಲೆ ಸಿದ್ಧತೆ ಮತ್ತು ಅರ್ಜಿ ಪ್ರಗತಿ ಮೈಲಿಗಲ್ಲುಗಳು.'
+                    : 'Profile-matched scheme alerts, 100% document readiness prompts, and progress milestones.'}
+                </CardDescription>
+              </div>
+              {userInbox.some((n) => !n.is_read) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    await markAllNotificationsAsRead(user?.id);
+                    setUserInbox((prev) => prev.map((n) => ({ ...n, is_read: true })));
+                  }}
+                >
+                  {language === 'kn' ? 'ಎಲ್ಲಾ ಓದಿದಂತೆ ಗುರುತಿಸಿ' : 'Mark all read'}
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {combinedInbox.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {language === 'kn' ? 'ಯಾವುದೇ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ.' : 'No notifications yet.'}
+                </p>
+              ) : (
+                combinedInbox.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
+                      item.is_read ? 'border-border bg-card' : 'border-teal/35 bg-teal-soft/25'
+                    }`}
+                  >
+                    <div className="space-y-1 flex-1 min-w-[220px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-primary">
+                          {language === 'kn' ? item.title_kn : item.title_en}
+                        </span>
+                        <Badge variant={item.email_sent ? 'success' : 'outline'} className="text-[10px]">
+                          {item.email_sent ? 'Email Sent' : 'In-App Alert'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {language === 'kn' ? item.message_kn : item.message_en}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {item.scheme_slug && (
+                        <Button asChild size="sm" variant="outline">
+                          <Link to={`/schemes/${item.scheme_slug}`}>
+                            {language === 'kn' ? 'ನೋಡಿ' : 'Open'}
+                          </Link>
+                        </Button>
+                      )}
+                      {!item.id.startsWith('smart-') && !item.is_read && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={async () => {
+                            await markNotificationAsRead(item.id, user?.id);
+                            setUserInbox((prev) =>
+                              prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n))
+                            );
+                          }}
+                        >
+                          {language === 'kn' ? 'ಓದಿದೆ' : 'Mark read'}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {printScheme && (

@@ -235,3 +235,37 @@ export interface AdminAnalytics {
   category_counts: Array<{ category: string; count: number }>;
   tracking_status_counts: Array<{ status: string; count: number }>;
 }
+
+export type DigestFrequency = 'instant' | 'daily' | 'weekly';
+
+export interface NotificationPreferences {
+  user_id: string;
+  email_alerts_enabled: boolean;
+  notify_new_matching_schemes: boolean;
+  notify_application_progress: boolean;
+  notify_verification_updates: boolean;
+  digest_frequency: DigestFrequency;
+  updated_at?: string;
+}
+
+export type UserNotificationType =
+  | 'new_scheme_match'
+  | 'progress_milestone'
+  | 'document_reminder'
+  | 'verification_update';
+
+export interface UserNotification {
+  id: string;
+  user_id?: string;
+  scheme_id?: string | null;
+  scheme_slug?: string | null;
+  notification_type: UserNotificationType;
+  title_en: string;
+  title_kn: string;
+  message_en: string;
+  message_kn: string;
+  is_read: boolean;
+  email_sent: boolean;
+  email_sent_at?: string | null;
+  created_at: string;
+}

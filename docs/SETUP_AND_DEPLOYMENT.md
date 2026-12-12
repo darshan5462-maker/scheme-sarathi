@@ -12,6 +12,7 @@
    - `supabase/migrations/202612110001_initial_schema.sql`
    - `supabase/migrations/202612110002_rls_and_functions.sql`
    - `supabase/migrations/202612110003_grants.sql`
+   - `supabase/migrations/202612120001_email_alerts_and_preferences.sql`
 3. Load initial sample Central & Karnataka scheme records:
    - Execute `supabase/seed.sql` in the SQL Editor.
 4. **Assign your Administrator user (Server-Side Role):**
@@ -39,7 +40,10 @@ Deploy the Edge Functions:
 ```bash
 supabase functions deploy scheme-assistant
 supabase functions deploy check-source-links
+supabase functions deploy send-scheme-alerts
 ```
+
+*(Optional for live email alerts: set `RESEND_API_KEY` and `ALERT_FROM_EMAIL` via `supabase secrets set` before deploying `send-scheme-alerts`.)*
 
 ## 4. Local Frontend Configuration
 1. Copy `.env.example` to `.env.local`.

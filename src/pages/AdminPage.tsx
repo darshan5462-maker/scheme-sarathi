@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
+  BellRing,
   CheckCircle2,
   ExternalLink,
   Plus,
@@ -19,6 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { formatVerifiedDate, isSafeHttpUrl } from '@/lib/utils';
+import { adminBroadcastSchemeAlert } from '@/services/notificationService';
 import {
   adminCreateScheme,
   adminUpdateSchemeStatus,
@@ -374,6 +376,22 @@ export function AdminPage() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    {s.verification_status === 'verified' && s.publication_status === 'published' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          const res = await adminBroadcastSchemeAlert(s.id);
+                          setStatusMessage(
+                            res.error ||
+                              `Notified ${res.notifiedUsers} matching user(s) in-app and sent ${res.emailsSent} email alert(s).`
+                          );
+                        }}
+                      >
+                        <BellRing className="h-3.5 w-3.5 text-teal" />
+                        <span>Notify Matching Citizens</span>
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="teal"

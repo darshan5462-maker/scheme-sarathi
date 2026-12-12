@@ -29,6 +29,7 @@ import { CATEGORY_LABELS, PROGRESS_STATUS_LABELS } from '@/i18n/translations';
 import { getDocumentIssuingAuthority } from '@/lib/documentAuthorities';
 import { evaluateSchemeEligibility } from '@/lib/eligibilityEngine';
 import { formatVerifiedDate, isSafeHttpUrl } from '@/lib/utils';
+import { dispatchCitizenEmailAlert } from '@/services/notificationService';
 import {
   fetchApplicationTracking,
   fetchDocumentChecklist,
@@ -136,6 +137,13 @@ export function SchemeDetailPage() {
     e.preventDefault();
     if (!scheme) return;
     await upsertApplicationTracking(scheme.id, trackingStatus, trackingNotes, user?.id);
+    await dispatchCitizenEmailAlert({
+      mode: 'progress_milestone',
+      language,
+      userId: user?.id,
+      scheme,
+      progressStatus: trackingStatus,
+    });
     setTrackingSaved(true);
     setTimeout(() => setTrackingSaved(false), 3000);
   };
