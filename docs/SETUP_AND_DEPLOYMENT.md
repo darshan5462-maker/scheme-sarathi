@@ -67,5 +67,5 @@ supabase functions deploy check-source-links
 3. Add Environment Variables in Render:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_APP_NAME=SchemeSathi`
+   - `VITE_APP_NAME=SchemeSarathi`
 4. Add your deployed Vercel or Render URL to **Supabase Dashboard → Authentication → URL Configuration** (`Site URL` and `Redirect URLs`).

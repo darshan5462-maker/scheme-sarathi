@@ -1,5 +1,5 @@
 -- ============================================================================
--- SchemeSathi – Government Scheme Assistant
+-- SchemeSarathi – Government Scheme Assistant
 -- Migration 0003: Least-Privilege PostgreSQL Table & Function Grants
 -- Note: RLS policies in 0002 restrict row visibility/mutations; these grants
 -- enable anon & authenticated roles to reach the RLS-protected tables.

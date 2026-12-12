@@ -1,7 +1,7 @@
-# SchemeSathi – Concise Project Report
+# SchemeSarathi – Concise Project Report
 
 ## 1. Objective
-SchemeSathi simplifies access to verified Central Government and Karnataka State welfare schemes for citizens in **English and Kannada (ಕನ್ನಡ)**. It bridges the gap between scattered official portals and citizens by providing transparent rule-based eligibility checks, document preparation checklists, personal application tracking, and an evidence-grounded bilingual AI assistant.
+SchemeSarathi simplifies access to verified Central Government and Karnataka State welfare schemes for citizens in **English and Kannada (ಕನ್ನಡ)**. It bridges the gap between scattered official portals and citizens by providing transparent rule-based eligibility checks, document preparation checklists, personal application tracking, and an evidence-grounded bilingual AI assistant.
 
 ## 2. Architecture Summary
 - **Frontend (`src/`):** Modular React + TypeScript + Vite SPA styled with Tailwind CSS using an accessible civic navy, teal, and saffron palette.

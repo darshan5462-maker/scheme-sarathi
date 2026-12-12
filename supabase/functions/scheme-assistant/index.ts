@@ -277,7 +277,7 @@ Deno.serve(async (req: Request) => {
       const noEvidenceMsg =
         language === 'kn'
           ? 'ಕ್ಷಮಿಸಿ, ನಿಮ್ಮ ಪ್ರಶ್ನೆಗೆ ಸಂಬಂಧಿಸಿದ ಪರಿಶೀಲಿಸಿದ ಸರ್ಕಾರಿ ಯೋಜನೆಯ ಮಾಹಿತಿ ಪ್ರಸ್ತುತ ನಮ್ಮ ಜ್ಞಾನಕೋಶದಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಯೋಜನೆಯ ಹೆಸರನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ನಮೂದಿಸಿ ಅಥವಾ ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್ ಪರಿಶೀಲಿಸಿ.'
-          : 'I could not find verified scheme information matching your question in the SchemeSathi knowledge base. Unverified or sample records are excluded from authoritative answers. Please try specifying a scheme name or check official government portals directly.';
+          : 'I could not find verified scheme information matching your question in the SchemeSarathi knowledge base. Unverified or sample records are excluded from authoritative answers. Please try specifying a scheme name or check official government portals directly.';
 
       return new Response(
         JSON.stringify({
@@ -332,7 +332,7 @@ Deno.serve(async (req: Request) => {
       )
       .join('\n\n');
 
-    const systemPrompt = `You are SchemeSathi, a trustworthy civic assistant for Indian Central and Karnataka Government welfare schemes.
+    const systemPrompt = `You are SchemeSarathi, a trustworthy civic assistant for Indian Central and Karnataka Government welfare schemes.
 STRICT RULES:
 1. Respond ONLY in ${language === 'kn' ? 'Kannada (ಕನ್ನಡ)' : 'English'}.
 2. Answer ONLY using facts inside <verified_evidence>. NEVER invent eligibility rules, benefits, amounts, deadlines, or URLs.
@@ -342,8 +342,15 @@ STRICT RULES:
 6. If user eligibility context is incomplete for a scheme mentioned, list concise follow-up questions at the end.
 7. Never claim official government portal integration.`;
 
-    const userPrompt = `User Non-Sensitive Eligibility Context: ${JSON.stringify(sanitizedContext)}
+    const recentHistory = Array.isArray(body.history)
+      ? body.history
+          .slice(-4)
+          .map((h) => `${h.role === 'user' ? 'Citizen' : 'Assistant'}: ${String(h.content || '').slice(0, 300)}`)
+          .join('\n')
+      : '';
 
+    const userPrompt = `User Non-Sensitive Eligibility Context: ${JSON.stringify(sanitizedContext)}
+${recentHistory ? `\nRecent Conversation:\n${recentHistory}\n` : ''}
 <verified_evidence>
 ${evidenceBlock}
 </verified_evidence>

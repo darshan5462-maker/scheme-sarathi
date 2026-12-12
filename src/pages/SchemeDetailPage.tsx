@@ -13,6 +13,7 @@ import {
   Printer,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
@@ -170,7 +171,19 @@ export function SchemeDetailPage() {
           </Link>
         </Button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild type="button" variant="outline" size="sm">
+            <Link
+              to={`/assistant?q=${encodeURIComponent(
+                language === 'kn'
+                  ? `${tr.title} ಅರ್ಹತೆ ಮತ್ತು ದಾಖಲೆಗಳ ಬಗ್ಗೆ ತಿಳಿಸಿ`
+                  : `Check my eligibility and documents for ${tr.title}`
+              )}`}
+            >
+              <Sparkles className="h-4 w-4 text-teal" />
+              <span>{language === 'kn' ? 'AI ಸಹಾಯಕರನ್ನು ಕೇಳಿ' : 'Ask AI'}</span>
+            </Link>
+          </Button>
           <Button
             type="button"
             variant="outline"

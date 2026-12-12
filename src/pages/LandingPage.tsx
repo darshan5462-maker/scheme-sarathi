@@ -42,15 +42,15 @@ const CATEGORY_ICONS: Record<SchemeCategory, typeof GraduationCap> = {
 
 const FAQ_ITEMS = [
   {
-    q_en: 'Does SchemeSathi guarantee eligibility or approve applications?',
-    q_kn: 'ಸ್ಕೀಮ್‌ಸಾಥಿ ಅರ್ಹತೆಯನ್ನು ಖಚಿತಪಡಿಸುತ್ತದೆಯೇ ಅಥವಾ ಅರ್ಜಿಗಳನ್ನು ಅನುಮೋದಿಸುತ್ತದೆಯೇ?',
-    a_en: 'No. SchemeSathi compares your provided context with structured eligibility rules to show Potentially Eligible, More Information Required, or Criteria Not Matched. Final eligibility is always decided by the official government department.',
+    q_en: 'Does SchemeSarathi guarantee eligibility or approve applications?',
+    q_kn: 'ಸ್ಕೀಮ್‌ಸಾರಥಿ ಅರ್ಹತೆಯನ್ನು ಖಚಿತಪಡಿಸುತ್ತದೆಯೇ ಅಥವಾ ಅರ್ಜಿಗಳನ್ನು ಅನುಮೋದಿಸುತ್ತದೆಯೇ?',
+    a_en: 'No. SchemeSarathi compares your provided context with structured eligibility rules to show Potentially Eligible, More Information Required, or Criteria Not Matched. Final eligibility is always decided by the official government department.',
     a_kn: 'ಇಲ್ಲ. ನೀವು ನೀಡಿದ ಮಾಹಿತಿಯನ್ನು ನಿಯಮಗಳೊಂದಿಗೆ ಹೋಲಿಸಿ ಮಾರ್ಗದರ್ಶನ ನೀಡಲಾಗುತ್ತದೆ. ಅಂತಿಮ ಅರ್ಹತೆ ಮತ್ತು ಅನುಮೋದನೆಯನ್ನು ಸಂಬಂಧಿತ ಸರ್ಕಾರಿ ಇಲಾಖೆಯೇ ನಿರ್ಧರಿಸುತ್ತದೆ.',
   },
   {
     q_en: 'Do I need to enter Aadhaar, PAN, or bank details to search schemes?',
     q_kn: 'ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಲು ಆಧಾರ್, ಪ್ಯಾನ್ ಅಥವಾ ಬ್ಯಾಂಕ್ ವಿವರಗಳನ್ನು ನೀಡಬೇಕೇ?',
-    a_en: 'Never. SchemeSathi does not collect sensitive government ID numbers or financial account numbers for scheme discovery or eligibility checks.',
+    a_en: 'Never. SchemeSarathi does not collect sensitive government ID numbers or financial account numbers for scheme discovery or eligibility checks.',
     a_kn: 'ಇಲ್ಲ. ಯೋಜನೆ ಹುಡುಕಾಟ ಅಥವಾ ಅರ್ಹತೆ ಪರಿಶೀಲನೆಗೆ ಯಾವುದೇ ಸೂಕ್ಷ್ಮ ಗುರುತಿನ ಸಂಖ್ಯೆಗಳು ಅಥವಾ ಬ್ಯಾಂಕ್ ವಿವರಗಳ ಅಗತ್ಯವಿಲ್ಲ.',
   },
   {
@@ -60,8 +60,8 @@ const FAQ_ITEMS = [
     a_kn: 'AI ಸಹಾಯಕವು ಕೇವಲ ನಿರ್ವಾಹಕರಿಂದ ಪರಿಶೀಲಿಸಿ ಅನುಮೋದಿಸಲಾದ ಯೋಜನಾ ದಾಖಲೆಗಳನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತದೆ ಮತ್ತು ಅಧಿಕೃತ ಮೂಲ ಲಿಂಕ್‌ಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.',
   },
   {
-    q_en: 'Can I track my application status on SchemeSathi?',
-    q_kn: 'ಸ್ಕೀಮ್‌ಸಾಥಿಯಲ್ಲಿ ನನ್ನ ಅರ್ಜಿ ಸ್ಥಿತಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಬಹುದೇ?',
+    q_en: 'Can I track my application status on SchemeSarathi?',
+    q_kn: 'ಸ್ಕೀಮ್‌ಸಾರಥಿಯಲ್ಲಿ ನನ್ನ ಅರ್ಜಿ ಸ್ಥಿತಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಬಹುದೇ?',
     a_en: 'Yes, you can maintain your personal preparation and submission status (Interested, Preparing Documents, Submitted, etc.). These are user-maintained reminders unless an official portal integration is explicitly enabled.',
     a_kn: 'ಹೌದು, ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಅರ್ಜಿ ಹಂತಗಳನ್ನು ನೀವು ದಾಖಲಿಸಬಹುದು. ಇವು ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಟ್ರ್ಯಾಕಿಂಗ್‌ಗಾಗಿ ಮಾತ್ರ, ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ಲೈವ್ ಸ್ಥಿತಿಯಲ್ಲ.',
   },

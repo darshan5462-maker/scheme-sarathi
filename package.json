@@ -1,9 +1,9 @@
 {
-  "name": "schemesathi",
+  "name": "schemesarathi",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "SchemeSathi – Multilingual (Kannada & English) Government Scheme Eligibility and Application Assistant",
+  "description": "SchemeSarathi – Multilingual (Kannada & English) Government Scheme Eligibility and Application Assistant",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

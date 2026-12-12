@@ -111,14 +111,14 @@ export function Footer() {
             </div>
             <p>
               {language === 'kn'
-                ? 'ಸ್ಕೀಮ್‌ಸಾಥಿ ಒಂದು ಸ್ವತಂತ್ರ ಮಾಹಿತಿ ಸಹಾಯಕ ವೇದಿಕೆಯಾಗಿದೆ. ಅಂತಿಮ ಅರ್ಹತೆ ಮತ್ತು ಅರ್ಜಿ ಪರಿಶೀಲನೆಗೆ ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್‌ಗಳೇ ಅಂತಿಮವಾಗಿವೆ.'
-                : 'SchemeSathi is an independent informational assistant. It does not claim direct government portal integration; always verify final terms and submit applications only on official .gov.in portals.'}
+                ? 'ಸ್ಕೀಮ್‌ಸಾರಥಿ ಒಂದು ಸ್ವತಂತ್ರ ಮಾಹಿತಿ ಸಹಾಯಕ ವೇದಿಕೆಯಾಗಿದೆ. ಅಂತಿಮ ಅರ್ಹತೆ ಮತ್ತು ಅರ್ಜಿ ಪರಿಶೀಲನೆಗೆ ಅಧಿಕೃತ ಸರ್ಕಾರಿ ಪೋರ್ಟಲ್‌ಗಳೇ ಅಂತಿಮವಾಗಿವೆ.'
+                : 'SchemeSarathi is an independent informational assistant. It does not claim direct government portal integration; always verify final terms and submit applications only on official .gov.in portals.'}
             </p>
           </div>
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-6 text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} SchemeSathi – Government Scheme Assistant</span>
+          <span>© {new Date().getFullYear()} SchemeSarathi – Government Scheme Assistant</span>
           <span>English • ಕನ್ನಡ</span>
         </div>
       </div>

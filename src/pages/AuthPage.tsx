@@ -76,8 +76,8 @@ export function AuthPage() {
           <CardTitle>
             {mode === 'login'
               ? language === 'kn'
-                ? 'ಸ್ಕೀಮ್‌ಸಾಥಿಗೆ ಲಾಗಿನ್ ಆಗಿ'
-                : 'Sign in to SchemeSathi'
+                ? 'ಸ್ಕೀಮ್‌ಸಾರಥಿಗೆ ಲಾಗಿನ್ ಆಗಿ'
+                : 'Sign in to SchemeSarathi'
               : mode === 'signup'
                 ? language === 'kn'
                   ? 'ಹೊಸ ಖಾತೆ ರಚಿಸಿ'

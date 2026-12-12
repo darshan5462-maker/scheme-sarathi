@@ -25,7 +25,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const PREVIEW_USER_KEY = 'schemesathi_preview_session';
+const PREVIEW_USER_KEY = 'schemesarathi_preview_session';
 
 const DEFAULT_GUEST_PROFILE: UserProfile = {
   id: 'local-guest',
@@ -174,7 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const enterPreviewSession = async (asAdmin = false) => {
     if (isSupabaseConfigured) return;
-    const email = asAdmin ? 'admin.preview@schemesathi.local' : 'citizen.preview@schemesathi.local';
+    const email = asAdmin ? 'admin.preview@schemesarathi.local' : 'citizen.preview@schemesarathi.local';
     localStorage.setItem(PREVIEW_USER_KEY, JSON.stringify({ email, isAdmin: asAdmin }));
     setUser({ id: 'local-guest', email } as User);
     setIsAdmin(asAdmin);

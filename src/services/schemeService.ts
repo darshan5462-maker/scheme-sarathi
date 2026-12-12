@@ -14,12 +14,12 @@ import type {
 } from '@/types/scheme';
 
 const LS_KEYS = {
-  schemes: 'schemesathi_local_schemes_v1',
-  profile: 'schemesathi_local_profile_v1',
-  saved: 'schemesathi_local_saved_v1',
-  viewed: 'schemesathi_local_viewed_v1',
-  tracking: 'schemesathi_local_tracking_v1',
-  checklists: 'schemesathi_local_checklists_v1',
+  schemes: 'schemesarathi_local_schemes_v1',
+  profile: 'schemesarathi_local_profile_v1',
+  saved: 'schemesarathi_local_saved_v1',
+  viewed: 'schemesarathi_local_viewed_v1',
+  tracking: 'schemesarathi_local_tracking_v1',
+  checklists: 'schemesarathi_local_checklists_v1',
 };
 
 function readLocal<T>(key: string, fallback: T): T {

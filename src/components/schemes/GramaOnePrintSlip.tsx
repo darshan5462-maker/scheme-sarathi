@@ -98,7 +98,7 @@ export function GramaOnePrintSlip({
               </div>
               <div>
                 <h2 id="grama-one-slip-title" className="text-lg font-extrabold text-primary">
-                  SchemeSathi – Citizen Visit Preparation Slip
+                  SchemeSarathi – Citizen Visit Preparation Slip
                 </h2>
                 <p className="text-xs text-slate-500">
                   Non-official personal checklist for Grama One / Karnataka One / CSC assistance
@@ -200,7 +200,7 @@ export function GramaOnePrintSlip({
 
           <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
             <strong>Disclaimer:</strong> Bring original documents for verification at your Grama One, Karnataka One,
-            Bangalore One, or CSC center. SchemeSathi does not submit applications on your behalf.
+            Bangalore One, or CSC center. SchemeSarathi does not submit applications on your behalf.
           </div>
         </div>
       </div>

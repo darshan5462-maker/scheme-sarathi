@@ -1,5 +1,5 @@
 -- ============================================================================
--- SchemeSathi – Government Scheme Assistant
+-- SchemeSarathi – Government Scheme Assistant
 -- Migration 0001: Core Normalized Schema, Extensions, Indexes, and Triggers
 -- ============================================================================
 

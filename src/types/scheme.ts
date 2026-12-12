@@ -192,13 +192,24 @@ export interface ChatCitation {
   lastVerifiedAt: string | null;
 }
 
+export type AssistantIntent = 'eligibility' | 'documents' | 'how_to_apply' | 'benefits' | 'discovery' | 'general';
+
+export interface QuickContextAction {
+  id: string;
+  label: string;
+  patch: Partial<UserProfile>;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   language: Language;
+  intent?: AssistantIntent;
   citations?: ChatCitation[];
   followUpQuestions?: string[];
+  contextActions?: QuickContextAction[];
+  extractedProfilePatch?: Partial<UserProfile> | null;
   unverifiedNotice?: string | null;
   createdAt: string;
 }

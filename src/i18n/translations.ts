@@ -28,7 +28,7 @@ export const PROGRESS_STATUS_LABELS: Record<ApplicationProgressStatus, { en: str
 
 export const UI_TEXT: Record<Language, Record<string, string>> = {
   en: {
-    brandName: 'SchemeSathi',
+    brandName: 'SchemeSarathi',
     brandTagline: 'Government Scheme Assistant',
     navHome: 'Home',
     navSchemes: 'Explore Schemes',
@@ -47,7 +47,7 @@ export const UI_TEXT: Record<Language, Record<string, string>> = {
     searchButton: 'Search Schemes',
     popularCategoriesTitle: 'Popular Welfare Categories',
     popularCategoriesSubtitle: 'Browse schemes across key citizen welfare sectors.',
-    howItWorksTitle: 'How SchemeSathi Works',
+    howItWorksTitle: 'How SchemeSarathi Works',
     howItWorksSubtitle: 'Clear, transparent steps without guesswork or fabricated claims.',
     step1Title: '1. Share Basic Context',
     step1Desc: 'Optionally enter non-sensitive details like state, occupation, age range, and approximate income.',
@@ -87,7 +87,7 @@ export const UI_TEXT: Record<Language, Record<string, string>> = {
     clearFilters: 'Clear Filters',
     eligibilityResultTitle: 'Transparent Eligibility Check',
     eligibilityDisclaimer:
-      'SchemeSathi provides rule-based guidance from available records. Final eligibility is determined solely by the respective government authority.',
+      'SchemeSarathi provides rule-based guidance from available records. Final eligibility is determined solely by the respective government authority.',
     satisfiedLabel: 'Appears Satisfied',
     notSatisfiedLabel: 'Appears Not Matched',
     missingInfoLabel: 'Missing Information',
@@ -117,7 +117,7 @@ export const UI_TEXT: Record<Language, Record<string, string>> = {
     adminSubtitle: 'Manage scheme records, verification status, official source health, and aggregate analytics.',
   },
   kn: {
-    brandName: 'ಸ್ಕೀಮ್‌ಸಾಥಿ (SchemeSathi)',
+    brandName: 'ಸ್ಕೀಮ್‌ಸಾರಥಿ (SchemeSarathi)',
     brandTagline: 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಸಹಾಯಕ',
     navHome: 'ಮುಖಪುಟ',
     navSchemes: 'ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಿ',
@@ -136,7 +136,7 @@ export const UI_TEXT: Record<Language, Record<string, string>> = {
     searchButton: 'ಹುಡುಕಿ',
     popularCategoriesTitle: 'ಜನಪ್ರಿಯ ಕಲ್ಯಾಣ ವಿಭಾಗಗಳು',
     popularCategoriesSubtitle: 'ಪ್ರಮುಖ ನಾಗರಿಕ ಕಲ್ಯಾಣ ಕ್ಷೇತ್ರಗಳಲ್ಲಿನ ಯೋಜನೆಗಳನ್ನು ವೀಕ್ಷಿಸಿ.',
-    howItWorksTitle: 'ಸ್ಕೀಮ್‌ಸಾಥಿ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ',
+    howItWorksTitle: 'ಸ್ಕೀಮ್‌ಸಾರಥಿ ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ',
     howItWorksSubtitle: 'ಊಹೆಗಳಿಲ್ಲದ, ಸ್ಪಷ್ಟ ಮತ್ತು ಪಾರದರ್ಶಕ ಹಂತಗಳು.',
     step1Title: '1. ಮೂಲ ವಿವರ ನೀಡಿ',
     step1Desc: 'ರಾಜ್ಯ, ವೃತ್ತಿ, ವಯೋಮಿತಿ ಮತ್ತು ಅಂದಾಜು ಆದಾಯದಂತಹ ಸಾಮಾನ್ಯ ವಿವರಗಳನ್ನು ಐಚ್ಛಿಕವಾಗಿ ನಮೂದಿಸಿ.',
@@ -176,7 +176,7 @@ export const UI_TEXT: Record<Language, Record<string, string>> = {
     clearFilters: 'ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ',
     eligibilityResultTitle: 'ಪಾರದರ್ಶಕ ಅರ್ಹತಾ ಪರಿಶೀಲನೆ',
     eligibilityDisclaimer:
-      'ಲಭ್ಯವಿರುವ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಸ್ಕೀಮ್‌ಸಾಥಿ ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತದೆ. ಅಂತಿಮ ಅರ್ಹತೆಯನ್ನು ಸಂಬಂಧಿತ ಸರ್ಕಾರಿ ಇಲಾಖೆಯೇ ನಿರ್ಧರಿಸುತ್ತದೆ.',
+      'ಲಭ್ಯವಿರುವ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಸ್ಕೀಮ್‌ಸಾರಥಿ ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತದೆ. ಅಂತಿಮ ಅರ್ಹತೆಯನ್ನು ಸಂಬಂಧಿತ ಸರ್ಕಾರಿ ಇಲಾಖೆಯೇ ನಿರ್ಧರಿಸುತ್ತದೆ.',
     satisfiedLabel: 'ಹೊಂದಿಕೆಯಾಗುವ ನಿಯಮಗಳು',
     notSatisfiedLabel: 'ಹೊಂದಿಕೆಯಾಗದ ನಿಯಮಗಳು',
     missingInfoLabel: 'ಕೊರತೆಯಿರುವ ಮಾಹಿತಿ',

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import App from '@/App';
 
-describe('SchemeSathi UI & Multilingual Switching', () => {
+describe('SchemeSarathi UI & Multilingual Switching', () => {
   it('renders landing headline, CTAs, and switches between English and Kannada', async () => {
     const user = userEvent.setup();
     render(<App />);

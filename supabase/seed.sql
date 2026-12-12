@@ -1,5 +1,5 @@
 -- ============================================================================
--- SchemeSathi – Seed Data (Central & Karnataka Schemes)
+-- SchemeSarathi – Seed Data (Central & Karnataka Schemes)
 -- Note: Records marked 'sample_testing' or 'needs_review' are excluded from
 -- authoritative RAG answers until an administrator verifies official portals.
 -- ============================================================================

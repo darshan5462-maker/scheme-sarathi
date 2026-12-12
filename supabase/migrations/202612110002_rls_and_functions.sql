@@ -1,5 +1,5 @@
 -- ============================================================================
--- SchemeSathi – Government Scheme Assistant
+-- SchemeSarathi – Government Scheme Assistant
 -- Migration 0002: Row Level Security (RLS), Admin Helpers, RAG & Analytics RPCs
 -- ============================================================================
 

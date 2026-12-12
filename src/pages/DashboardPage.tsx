@@ -297,7 +297,7 @@ export function DashboardPage() {
                     <p className="text-muted-foreground">
                       {language === 'kn'
                         ? 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ — ರಾಜ್ಯ, ವೃತ್ತಿ ಮತ್ತು ಆದಾಯ ಸೇರಿಸಿದರೆ ನಿಖರ ಯೋಜನೆಗಳು ಕಾಣಿಸುತ್ತವೆ.'
-                        : 'Complete your Profile Settings (state, occupation, income) so SchemeSathi can automatically highlight schemes you qualify for.'}
+                        : 'Complete your Profile Settings (state, occupation, income) so SchemeSarathi can automatically highlight schemes you qualify for.'}
                     </p>
                     <Button size="sm" variant="teal" onClick={() => setActiveTab('profile')}>
                       <UserCog className="h-4 w-4" />
